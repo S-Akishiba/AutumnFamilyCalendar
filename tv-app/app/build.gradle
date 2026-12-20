@@ -57,7 +57,7 @@ android {
     }
 }
 
-// .\gradlew.bat publishApk … 署名した APK を ../family/familytv.apk に、版の情報を ../family/familytv.json に書く。
+// .\gradlew.bat publishApk … 署名した APK を ../familytv.apk に、版の情報を ../familytv.json に書く（tv-app の 1 つ上＝サーバーの family フォルダ）。
 // そのあと deploy.ps1 で送れば、テレビに「新しい版があります」と出る
 tasks.register('publishApk') {
     dependsOn 'assembleRelease'
@@ -66,11 +66,11 @@ tasks.register('publishApk') {
             throw new GradleException('tv-app/keystore.properties がありません（署名の鍵がないと更新できる APK を作れません）')
         }
         def apk = file("$buildDir/outputs/apk/release/app-release.apk")
-        def out = rootProject.file('../family/familytv.apk')
+        def out = rootProject.file('../familytv.apk')
         out.bytes = apk.bytes
         def sha = MessageDigest.getInstance('SHA-256').digest(apk.bytes).encodeHex().toString()
         def cfg = android.defaultConfig
-        rootProject.file('../family/familytv.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
+        rootProject.file('../familytv.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
             versionCode: cfg.versionCode,
             versionName: cfg.versionName,
             url        : 'familytv.apk',

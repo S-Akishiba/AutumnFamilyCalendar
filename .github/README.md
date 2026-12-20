@@ -3,6 +3,9 @@
 Google TV に時計・年月日（曜日）・天気・雨雲レーダー・家族の予定を表示し、家族それぞれの iPhone から予定を登録する。
 置き場所は `https://aitakt.gardenas.net/family/`。
 
+このリポジトリのいちばん上が、サーバーの `aitakt/family` フォルダにあたる（画面の PHP・JS・CSS と `lib/`）。
+`tv-app/`・`tools/`・`.github/`・`CLAUDE.md`・`deploy*.ps1` は手元と GitHub だけに置き、サーバーには送らない。
+
 ## ページ
 
 | URL | 使う人・使い方 |
@@ -17,20 +20,20 @@ Google TV に時計・年月日（曜日）・天気・雨雲レーダー・家�
 
 1. BackYard 側で、新しい受け取り口を送っておく（BackYard のフォルダで `.\deploy.ps1 -Files "api/deploy_receiver.php"`）
 2. このフォルダで `deploy.example.ps1` を `deploy.ps1` にコピーし、`$TOKEN` に BackYard のデプロイ用トークンを入れる
-3. `family/config.example.php` を `family/config.local.php` にコピーして値を入れる
+3. `config.example.php` を `config.local.php` にコピーして値を入れる
    - DB（MySQL）。テーブル `fam_members` / `fam_events` は初回アクセスで自動作成
    - 家族のパスワード・`FAMILY_SECRET`（ログインの署名用）・`FAMILY_TV_KEY`（テレビ・購読 URL の鍵）は、`.\tools\make-keys.ps1` を実行して出た 3 行で置き換える（パスワードはそのままは書かない）
    - 天気の地域 `FAMILY_WEATHER_AREA`（気象庁の府県予報区コード。岡山県=330000）
    - 雨雲レーダーの中心 `FAMILY_RADAR_LAT` / `FAMILY_RADAR_LON`（自宅のだいたいの位置）と縮尺 `FAMILY_RADAR_ZOOM`（7〜10）
-4. `.\deploy.ps1` で family フォルダを全部送る
+4. `.\deploy.ps1` でサーバーに置くものを全部送る（`tv-app`・`tools`・説明書き・`deploy*.ps1` は送らない）
    - `site not found: aitakt (same level as BackYard: …)` と出たら、aitakt のフォルダが BackYard と同じ階層にない。BackYard の `config.local.php` に `define('BACKYARD_DEPLOY_AITAKT_ROOT', '（aitakt のフォルダの絶対パス）');` を足す
 5. iPhone で `/family/` を開いてパスワードを入れ、⚙ から家族のメンバーを登録する（一度ログインすると 400 日保つ）
 6. テレビで `/family/tv.php?key=（FAMILY_TV_KEY）` を開く
 
 ## 手元で動かして確かめる
 
-`family/config.local.php` の `FAMILY_DB_DSN` を `sqlite:/どこか/family.db` にすると MySQL なしで動く。
-このフォルダで `php -S 127.0.0.1:8000` を実行し、`http://127.0.0.1:8000/family/` を開く。
+`config.local.php` の `FAMILY_DB_DSN` を `sqlite:/どこか/family.db` にすると MySQL なしで動く。
+このフォルダで `php -S 127.0.0.1:8000` を実行し、`http://127.0.0.1:8000/` を開く。
 
 ## 予定の決まり
 
@@ -59,7 +62,7 @@ Google TV に時計・年月日（曜日）・天気・雨雲レーダー・家�
 リモコンの ↑↓←→・決定・戻るはまずページ（`famKey`）に渡す（1.3〜）。ページが使わなければ 戻る 2 回＝終了（真ん中の画面の 決定 は雨雲レーダーに使うので、読み直しは戻る 2 回で閉じて開き直す）。
 決定ボタンの長押しは Chromecast 本体のメニューが出るので使えない。
 
-画面の見た目や中身の変更は `family/` を送るだけでよい（アプリの入れ直しはいらない）。アプリ自体を変えたときだけ下の「更新」をする。
+画面の見た目や中身の変更は、変えたファイル（`tv.js` など）を送るだけでよい（アプリの入れ直しはいらない）。アプリ自体を変えたときだけ下の「更新」をする。
 
 ### 署名の鍵（なくさないこと）
 
@@ -76,8 +79,8 @@ Google TV に時計・年月日（曜日）・天気・雨雲レーダー・家�
 ### 更新（2 回目から）
 
 1. `tv-app/app/build.gradle` の `versionCode` を 1 つ上げ、`versionName` も変える
-2. `cd tv-app; .\gradlew.bat publishApk`（`family/familytv.apk` と `family/familytv.json` ができる）
-3. `.\deploy.ps1 -Files "family/familytv.apk","family/familytv.json"`
+2. `cd tv-app; .\gradlew.bat publishApk`（1 つ上のフォルダに `familytv.apk` と `familytv.json` ができる）
+3. `cd ..; .\deploy.ps1 -Files "familytv.apk","familytv.json"`
 4. テレビに「新しい版があります」と出る（アプリを開いたときと 6 時間ごとに確かめる。すぐなら戻る 2 回で閉じて開き直す）→「更新する」
    - 初回だけ「家族カレンダーからのインストール」を許可する画面が出るので ON にして戻る
 
@@ -105,7 +108,7 @@ LINE 公式アカウント（ボット）を家族が友だち追加し、トー
    - チャネル基本設定 → **チャネル ID** → `FAMILY_LINE_LOGIN_CHANNEL_ID`
    - LIFF → 追加: サイズ＝Full、エンドポイント URL＝`https://aitakt.gardenas.net/family/liff.php`、Scope＝`openid` と `profile` → **LIFF ID** → `FAMILY_LIFF_ID`
    - チャネルを「**公開済み**」にする（開発中のままだと作った人しか使えない）
-6. `family/config.local.php` に 4 つの値を書いて送る。Messaging API 設定の Webhook URL の「検証」で「成功」と出れば OK
+6. `config.local.php` に 4 つの値を書いて送る。Messaging API 設定の Webhook URL の「検証」で「成功」と出れば OK
 7. **リッチメニュー**（トークの下のボタン）: Official Account Manager → リッチメニュー → 作成
    - テンプレート＝「小」の横 3 分割（2500×843）、画像＝`tools/line_richmenu.png`
    - A＝リンク `https://liff.line.me/（LIFF ID）`、B＝テキスト「今日」、C＝テキスト「今週」、表示期間を長く、メニューの初期状態＝表示

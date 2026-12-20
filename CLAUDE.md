@@ -8,6 +8,7 @@
 `C:\default\aitakt`（2026-12-21 に PC を入れ替えてから。前の PC では `C:\Users\sky_a\AutumnFamliyCarlender`）
 
 - `C:\default` はサーバーの `/htdocs/default` をダウンロードした写し。リポジトリの並びがサーバーと同じ（`C:\default\aitakt\family` ＝ サーバーの `/htdocs/default/aitakt/family`）。`tv-app/`・`tools/`・`*.md` は手元と GitHub だけにあり、サーバーには置かない
+- サーバーの `aitakt` のいちばん上には、いずれ AiTAKT のシステムが作る紹介ページが置かれる。名前がぶつからないように、README は `.github/README.md` に置いている（GitHub の表示はそのまま）。紹介ページのファイルが来たら `.git/info/exclude` に足して、このリポジトリには入れない
 - ここを書き換えてもサーバーには自動で上がらない。サーバーへは `deploy.ps1` で送る
 - BackYard（`C:\default\Backyard`、別のリポジトリ）と同じ Claude のセッションでまとめて作業する
 - ブランチは main だけ。直したら Claude が commit・push・deploy まで行い、送ったファイルを伝える。`git add -A`・`git commit -a` は使わない（ファイルを指定して add）

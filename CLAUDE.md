@@ -13,8 +13,8 @@
 - ここを書き換えてもサーバーには自動で上がらない
 - BackYard（`C:\default\Backyard`、別のリポジトリ）と同じ Claude のセッションでまとめて作業する
 - ブランチは main だけ。直したら Claude が commit・push・deploy まで行い、送ったファイルを伝える。`git add -A`・`git commit -a` は使わない（ファイルを指定して add）
-- `tv-app/familytv-release.p12`・`tv-app/keystore.properties`（アプリの署名の鍵）は前の PC にある。この PC にはまだない。アプリを作り直す（APK を出す）ときに必要で、なくすと上書き更新できなくなる
-- この PC には Java・Android SDK がまだ入っていない（`tv.php`・`tv.js` などサーバー側だけを直すなら不要）
+- `tv-app/familytv-release.p12`・`tv-app/keystore.properties`（アプリの署名の鍵）は 2026-12-21 にオーナーが前の PC からコピーした（サーバーの familytv.apk と同じ鍵なのを確認済み）。なくすと上書き更新できなくなる
+- アプリを作る道具: Java 17（`C:\Program Files\Microsoft\jdk-17…`、JAVA_HOME 設定済み）・Android SDK（`C:\Android\Sdk`、platform 35・build-tools 35.0.0・platform-tools）。`tv-app/local.properties`（コミットしない）に `sdk.dir`。作るときは `cmd /c "cd /d C:\default\aitakt\family\tv-app && .\gradlew.bat publishApk"`（PowerShell では `.\gradlew.bat` を直接呼ぶと見つからないことがある）
 
 ## 公開 URL
 

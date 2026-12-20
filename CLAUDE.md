@@ -5,7 +5,14 @@
 
 ## ローカル作業ディレクトリ
 
-`C:\Users\sky_a\AutumnFamliyCarlender`
+`C:\default\aitakt`（2026-12-21 に PC を入れ替えてから。前の PC では `C:\Users\sky_a\AutumnFamliyCarlender`）
+
+- `C:\default` はサーバーの `/htdocs/default` をダウンロードした写し。リポジトリの並びがサーバーと同じ（`C:\default\aitakt\family` ＝ サーバーの `/htdocs/default/aitakt/family`）。`tv-app/`・`tools/`・`*.md` は手元と GitHub だけにあり、サーバーには置かない
+- ここを書き換えてもサーバーには自動で上がらない。サーバーへは `deploy.ps1` で送る
+- BackYard（`C:\default\Backyard`、別のリポジトリ）と同じ Claude のセッションでまとめて作業する
+- ブランチは main だけ。直したら Claude が commit・push・deploy まで行い、送ったファイルを伝える。`git add -A`・`git commit -a` は使わない（ファイルを指定して add）
+- `tv-app/familytv-release.p12`・`tv-app/keystore.properties`（アプリの署名の鍵）は前の PC にある。この PC にはまだない。アプリを作り直す（APK を出す）ときに必要で、なくすと上書き更新できなくなる
+- この PC には Java・Android SDK がまだ入っていない（`tv.php`・`tv.js` などサーバー側だけを直すなら不要）
 
 ## 公開 URL
 
@@ -37,7 +44,8 @@
 .\deploy.ps1 -Files "family/tv.js"  # 指定したものだけ
 ```
 
-- `deploy.example.ps1` を `deploy.ps1` にコピーし、BackYard のデプロイ用トークンを入れる
+- **必ず `-Files` を付ける**（付けないと `config.local.php` を含む family の全部を送る）
+- `deploy.example.ps1` を `deploy.ps1` にコピーし、BackYard のデプロイ用トークンを入れる（この PC では作成済み）
 - BackYard の `api/deploy_receiver.php` が `aitakt/` で始まるパスを aitakt のフォルダへ書き込む
 
 ## 注意

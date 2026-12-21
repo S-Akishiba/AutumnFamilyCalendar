@@ -640,15 +640,16 @@ function fam_weather_parse(array $data): ?array
 }
 
 // ── 雨雲レーダー（気象庁。時刻一覧を 2 分キャッシュ）──
-// 過去 1 時間（10 分ごと）＝降水ナウキャストの実況、1 時間先まで（10 分ごと）＝降水ナウキャストの予報、
-// 3 時間先まで（1 時間ごと）＝降水短時間予報（「今後の雨」）。画像は画面が気象庁から直接読む
+// 過去 30 分（5 分ごと）＝降水ナウキャストの実況、1 時間先まで（5 分ごと）＝降水ナウキャストの予報。
+// その先の降水短時間予報は 1 時間ごとで動きが大雑把になるので使わない（2026-12-21〜）。画像は画面が気象庁から直接読む
 
-const FAM_RADAR_AHEAD = 3 * 3600;
+const FAM_RADAR_PAST = 30 * 60;
+const FAM_RADAR_STEP = 5 * 60;
 
-/** コマの一覧（kind: nowc / rasrf、base・valid は UTC の YmdHis、time は UNIX 時刻、forecast は予報か） */
+/** コマの一覧（kind: nowc、base・valid は UTC の YmdHis、time は UNIX 時刻、forecast は予報か） */
 function fam_radar_frames(): array
 {
-    $cacheFile = sys_get_temp_dir() . '/fam_radar_times2.json';
+    $cacheFile = sys_get_temp_dir() . '/fam_radar_times3.json';
     if (is_file($cacheFile) && filemtime($cacheFile) > time() - 120) {
         $cached = json_decode((string)file_get_contents($cacheFile), true);
         if (is_array($cached)) {
@@ -666,7 +667,7 @@ function fam_radar_frames(): array
     $latestTs = max(array_map(fn($t) => $ts($t['validtime']), $past));
     foreach ($past as $t) {
         $v = $ts($t['validtime']);
-        if ($v >= $latestTs - 3600 && intdiv($latestTs - $v, 60) % 10 === 0) {
+        if ($v >= $latestTs - FAM_RADAR_PAST && ($latestTs - $v) % FAM_RADAR_STEP === 0) {
             $frames[$v] = ['kind' => 'nowc', 'base' => $t['basetime'], 'valid' => $t['validtime'], 'time' => $v, 'forecast' => false];
         }
     }
@@ -675,31 +676,9 @@ function fam_radar_frames(): array
     $fcBase = $fc ? max(array_column($fc, 'basetime')) : '';
     foreach ($fc as $t) {
         $v = $ts($t['validtime']);
-        if ($t['basetime'] === $fcBase && $v > $latestTs && intdiv($v - $latestTs, 60) % 10 === 0) {
+        if ($t['basetime'] === $fcBase && $v > $latestTs && ($v - $latestTs) % FAM_RADAR_STEP === 0) {
             $frames[$v] = ['kind' => 'nowc', 'base' => $t['basetime'], 'valid' => $t['validtime'], 'time' => $v, 'forecast' => true];
         }
-    }
-    // 降水短時間予報：1 時間ごとの予報が出そろっている、いちばん新しい発表
-    $sr = (array)$get('rasrf/targetTimes.json');
-    $byBase = [];
-    foreach ($sr as $t) {
-        if (($t['member'] ?? '') === 'immed') {
-            $byBase[$t['basetime']][] = $t['validtime'];
-        }
-    }
-    krsort($byBase);
-    foreach ($byBase as $base => $valids) {
-        if (count($valids) < 4) {
-            continue; // まだ作っている途中の発表
-        }
-        $nowcEnd = $frames ? max(array_keys($frames)) : $latestTs;
-        foreach ($valids as $valid) {
-            $v = $ts($valid);
-            if ($v > $nowcEnd + 5 * 60 && $v <= $latestTs + FAM_RADAR_AHEAD + 10 * 60) {
-                $frames[$v] = ['kind' => 'rasrf', 'base' => $base, 'valid' => $valid, 'time' => $v, 'forecast' => true];
-            }
-        }
-        break;
     }
     ksort($frames);
     $frames = array_values($frames);

@@ -542,7 +542,7 @@
     $('radarTime').innerHTML = f.forecast ? `雨雲 <span class="fc">${hm} 予想${rel}</span>` : `雨雲 ${hm}`;
   }
 
-  // 1 コマ 0.7 秒、最新の実況と最後のコマでは少し止める
+  // 1 コマ 0.4 秒（5 分ごとのコマ）。最新の実況で約 1.6 秒、最後のコマで約 2 秒止める
   let radarWait = 0;
   function stepRadar() {
     if (!radarFrames.length) return;
@@ -550,10 +550,9 @@
     radarIdx = (radarIdx + 1) % radarFrames.length;
     const f = radarFrames[radarIdx];
     const next = radarFrames[radarIdx + 1];
-    // 最新の実況と最後のコマで少し止め、1 時間ごとの予想は 1 コマを長めに見せる
     if (radarIdx === radarFrames.length - 1) radarWait = 5;
     else if (!f.forecast && next && next.forecast) radarWait = 4;
-    else if (f.kind === 'rasrf') radarWait = 2;
+    else if (f.kind === 'rasrf') radarWait = 3;
     showRadar();
   }
 
@@ -567,7 +566,7 @@
   setTimeout(refit, 3000);
   loadRadar();
   setInterval(loadRadar, 5 * 60e3);
-  setInterval(stepRadar, 700);
+  setInterval(stepRadar, 400);
   setInterval(loadCalendar, 60e3);
   loadWeather();
   setInterval(loadWeather, 30 * 60e3);

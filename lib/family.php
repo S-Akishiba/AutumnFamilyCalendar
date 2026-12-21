@@ -640,13 +640,14 @@ function fam_weather_parse(array $data): ?array
 }
 
 // ── 雨雲レーダー（気象庁。時刻一覧を 2 分キャッシュ）──
-// 過去 30 分（5 分ごと）＝降水ナウキャストの実況、1 時間先まで（5 分ごと）＝降水ナウキャストの予報。
-// その先の降水短時間予報は 1 時間ごとで動きが大雑把になるので使わない（2026-12-21〜）。画像は画面が気象庁から直接読む
+// 過去 30 分（5 分ごと）＝降水ナウキャストの実況、1 時間先まで（5 分ごと）＝降水ナウキャストの予報、
+// その先 15 時間先まで（1 時間ごと）＝降水短時間予報・降水15時間予報（「今後の雨」）。画像は画面が気象庁から直接読む
 
 const FAM_RADAR_PAST = 30 * 60;
 const FAM_RADAR_STEP = 5 * 60;
+const FAM_RADAR_AHEAD = 15 * 3600 + 30 * 60;
 
-/** コマの一覧（kind: nowc、base・valid は UTC の YmdHis、time は UNIX 時刻、forecast は予報か） */
+/** コマの一覧（kind: nowc / rasrf、member は rasrf の immed / none、base・valid は UTC の YmdHis、time は UNIX 時刻、forecast は予報か） */
 function fam_radar_frames(): array
 {
     $cacheFile = sys_get_temp_dir() . '/fam_radar_times3.json';
@@ -678,6 +679,31 @@ function fam_radar_frames(): array
         $v = $ts($t['validtime']);
         if ($t['basetime'] === $fcBase && $v > $latestTs && ($v - $latestTs) % FAM_RADAR_STEP === 0) {
             $frames[$v] = ['kind' => 'nowc', 'base' => $t['basetime'], 'valid' => $t['validtime'], 'time' => $v, 'forecast' => true];
+        }
+    }
+    // その先は 1 時間ごと：降水短時間予報（immed、6 時間先まで）→ 降水15時間予報（none、15 時間先まで）。
+    // それぞれ、出そろっているいちばん新しい発表を使い、手前のコマより 30 分以上先のものだけ足す
+    $sr = (array)$get('rasrf/targetTimes.json');
+    foreach (['immed' => 4, 'none' => 5] as $member => $minCount) {
+        $byBase = [];
+        foreach ($sr as $t) {
+            if (($t['member'] ?? '') === $member && $t['validtime'] !== $t['basetime']) {
+                $byBase[$t['basetime']][] = $t['validtime'];
+            }
+        }
+        krsort($byBase);
+        foreach ($byBase as $base => $valids) {
+            if (count($valids) < $minCount) {
+                continue; // まだ作っている途中の発表
+            }
+            sort($valids);
+            foreach ($valids as $valid) {
+                $v = $ts($valid);
+                if ($v > max(array_keys($frames) ?: [$latestTs]) + 30 * 60 && $v <= $latestTs + FAM_RADAR_AHEAD) {
+                    $frames[$v] = ['kind' => 'rasrf', 'member' => $member, 'base' => (string)$base, 'valid' => $valid, 'time' => $v, 'forecast' => true];
+                }
+            }
+            break;
         }
     }
     ksort($frames);

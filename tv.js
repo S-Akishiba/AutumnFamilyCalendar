@@ -456,10 +456,10 @@
   }
   $('newsRun').addEventListener('animationiteration', showNews);
 
-  // ── 雨雲レーダー（過去 1 時間〜1 時間先は 10 分ごと、その先 3 時間先までは 1 時間ごと。コマ送りで繰り返す）──
+  // ── 雨雲レーダー（過去 30 分〜1 時間先は 5 分ごと、その先 15 時間先までは 1 時間ごと。コマ送りで繰り返す）──
   const JMA = 'https://www.jma.go.jp/bosai/jmatile/data/';
   const tileUrl = (f) => f.kind === 'rasrf'
-    ? `${JMA}rasrf/${f.base}/immed/${f.valid}/surf/rasrf/{z}/{x}/{y}.png`   // 降水短時間予報（今後の雨）
+    ? `${JMA}rasrf/${f.base}/${f.member || 'immed'}/${f.valid}/surf/rasrf/{z}/{x}/{y}.png`   // 降水短時間予報・15時間予報（今後の雨）
     : `${JMA}nowc/${f.base}/none/${f.valid}/surf/hrpns/{z}/{x}/{y}.png`;   // 降水ナウキャスト
   let map = null;
   let radarLayers = [];
@@ -542,7 +542,7 @@
     $('radarTime').innerHTML = f.forecast ? `雨雲 <span class="fc">${hm} 予想${rel}</span>` : `雨雲 ${hm}`;
   }
 
-  // 1 コマ 0.4 秒（5 分ごとのコマ）。最新の実況で約 1.6 秒、最後のコマで約 2 秒止める
+  // 1 コマ 0.4 秒（5 分ごとのコマ）、1 時間ごとの予想は 1 コマ約 1.2 秒。最新の実況で約 1.6 秒、最後のコマで約 2 秒止める
   let radarWait = 0;
   function stepRadar() {
     if (!radarFrames.length) return;
@@ -552,7 +552,7 @@
     const next = radarFrames[radarIdx + 1];
     if (radarIdx === radarFrames.length - 1) radarWait = 5;
     else if (!f.forecast && next && next.forecast) radarWait = 4;
-    else if (f.kind === 'rasrf') radarWait = 3;
+    else if (f.kind === 'rasrf') radarWait = 2;
     showRadar();
   }
 
